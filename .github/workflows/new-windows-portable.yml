@@ -1,0 +1,80 @@
+name: New · Windows x64 Portable
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: 0
+      TARGET: x86_64-pc-windows-msvc
+      WATCH_TARGET: x86_64-unknown-linux-musl
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26.12.1"
+          package-manager-cache: false
+
+      - name: Read Rust toolchain version
+        id: toolchain
+        run: |
+          version="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          [[ -n "$version" ]] || { echo "::error::rust-toolchain.toml names no channel"; exit 1; }
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        id: rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ steps.toolchain.outputs.version }}
+          targets: ${{ env.TARGET }},${{ env.WATCH_TARGET }}
+
+      - name: Pin Rust toolchain for later steps
+        env:
+          TOOLCHAIN: ${{ steps.rust.outputs.name }}
+        run: echo "RUSTUP_TOOLCHAIN=${TOOLCHAIN}" >> "$GITHUB_ENV"
+
+      - name: Prepare minimal build config
+        run: |
+          version="$(node release/common/version.mjs)"
+          printf '{"version":"%s"}\n' "$version" > "$RUNNER_TEMP/build-config.json"
+
+      - name: Compile winc and winc-pty
+        run: |
+          cargo build --release --locked --target "$TARGET" -p winc -p winc-pty
+          cargo xtask icons "target/$TARGET/release/bundle/icons"
+
+      - name: Compile WSL file watcher
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          cargo build --release --locked --target "$WATCH_TARGET" -p winc-watch
+
+      - name: Fetch ConPTY runtime
+        shell: pwsh
+        run: ./release/windows/conpty.ps1 -Destination "target/$env:TARGET/release" -Target $env:TARGET
+
+      - name: Package portable zip
+        shell: pwsh
+        run: ./release/windows/package.ps1 -Phase portable -Target $env:TARGET
+
+      - name: Upload windows-x64-portable.zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-portable
+          path: target/x86_64-pc-windows-msvc/release/bundle/portable/*-windows-x64-portable.zip
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
