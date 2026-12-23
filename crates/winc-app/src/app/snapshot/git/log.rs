@@ -637,7 +637,7 @@ fn git_refresh_log_action_scoped_to_log_view_and_bound_in_presets() {
         key: KeyCode::F(5),
         mods: Mods::NONE,
     };
-    for preset in [Preset::Idea, Preset::VsCode, Preset::Eclipse] {
+    for preset in [Preset::Idea, Preset::Sublime] {
         let mac = preset.bindings(Os::Mac);
         let Lookup::Run(actions) = lookup(&mac, cmd_r, None, Context::Editor) else {
             panic!("expected cmd+r to resolve in Editor context for {preset:?}");
@@ -652,9 +652,9 @@ fn git_refresh_log_action_scoped_to_log_view_and_bound_in_presets() {
         );
 
         let win = preset.bindings(Os::Windows);
-        // VS Code 方案的 `F5` 在日志视图之外开始调试。
+        // Sublime Text 方案沿用的 `F5` 在日志视图之外开始调试。
         let mut expected = vec![Action::GitRefreshLog];
-        if preset == Preset::VsCode {
+        if preset == Preset::Sublime {
             expected.push(Action::StartDebugging);
         }
         assert_eq!(

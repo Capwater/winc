@@ -299,16 +299,15 @@ impl SearchDialog {
 }
 
 impl App {
-    /// 「在文件中查找」打开在哪里：设置中没写时按键位方案，`idea`、`eclipse` 为对话框（Eclipse 的
-    /// 「搜索」同样是对话框）。
+    /// 「在文件中查找」打开在哪里：设置中没写时按键位方案，`idea` 为对话框，`sublime` 为侧栏。
     pub(crate) fn search_style(&self) -> winc_config::SearchStyle {
         use winc_config::SearchStyle;
         use winc_keymap::Preset;
         self.config.find_in_files.unwrap_or_else(|| {
             let keymap = self.config.keymap.as_deref().and_then(Preset::from_key);
             match keymap.unwrap_or_default() {
-                Preset::Idea | Preset::Eclipse => SearchStyle::Dialog,
-                Preset::VsCode => SearchStyle::Sidebar,
+                Preset::Idea => SearchStyle::Dialog,
+                Preset::Sublime => SearchStyle::Sidebar,
             }
         })
     }

@@ -1141,7 +1141,7 @@ const KEYBOARD: &[Field] = &[
         hint: Hint::String,
         read: |config, value, name, problems| {
             config.keymap = match value.as_str() {
-                Some(key @ ("idea" | "vscode" | "eclipse")) => Some(key.to_owned()),
+                Some(key @ ("idea" | "sublime")) => Some(key.to_owned()),
                 _ => {
                     problems.push(t!("config-keymap-invalid", name = name));
                     None

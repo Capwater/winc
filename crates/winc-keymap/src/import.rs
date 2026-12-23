@@ -1,11 +1,10 @@
-//! 从本机安装的 IDEA 系列编辑器或 VS Code 导入快捷键：取得它们当前使用的键位方案，以及用户在
-//! 方案之上改过的键。
+//! 从本机安装的 IDEA 系列编辑器导入快捷键：取得它们当前使用的键位方案，以及用户在方案之上改
+//! 过的键。
 //!
 //! 只读取用户目录中的配置文件，不修改。认不出的操作和按键跳过，导入结果中记有跳过的项列表。
 
 mod idea;
 mod ids;
-mod vscode;
 
 use std::path::{Path, PathBuf};
 
@@ -29,8 +28,6 @@ pub struct Source {
 pub enum Editor {
     /// IDEA 系列编辑器，配置目录中的键位方案为 XML。
     Idea,
-    /// VS Code，用户目录中的 `keybindings.json`。
-    VsCode,
 }
 
 /// 导入的结果：使用的键位方案、在方案之上改过的键和跳过的项列表。
@@ -60,31 +57,12 @@ const IDEA_PRODUCTS: &[(&str, &str)] = &[
     ("DataGrip", "DataGrip"),
 ];
 
-/// VS Code 各版本的用户目录名和显示的名称。
-const VSCODE_PRODUCTS: &[(&str, &str)] = &[
-    ("Code", "VS Code"),
-    ("Code - Insiders", "VS Code Insiders"),
-    ("VSCodium", "VSCodium"),
-];
-
-/// 返回本机可以导入快捷键的来源：IDEA 系列编辑器各取最新的版本，VS Code 取各版本的用户目录。
+/// 返回本机可以导入快捷键的来源：IDEA 系列编辑器各取最新的版本。
 pub fn find_sources() -> Vec<Source> {
     let Some(root) = winc_config::files::user_config_root() else {
         return Vec::new();
     };
-    let mut sources = idea_sources(&root.join("JetBrains"));
-    for &(dir, name) in VSCODE_PRODUCTS {
-        let dir = root.join(dir).join("User");
-        if dir.is_dir() {
-            sources.push(Source {
-                kind: Editor::VsCode,
-                name: name.to_owned(),
-                dir,
-                profile: None,
-            });
-        }
-    }
-    sources
+    idea_sources(&root.join("JetBrains"))
 }
 
 /// 返回 IDEA 系列编辑器的配置目录 `root` 下各产品最新版本的来源，按产品在
@@ -167,23 +145,21 @@ fn idea_sources(root: &Path) -> Vec<Source> {
 pub fn read(source: &Source, os: Os) -> Result<Imported, String> {
     match source.kind {
         Editor::Idea => idea::read(&source.dir, source.profile.as_deref(), os),
-        Editor::VsCode => vscode::read(&source.dir, os),
     }
 }
 
-/// 读取独立的键位方案文件 `path`（支持 `JetBrains` XML 与 VS Code `keybindings.json`）。
+/// 读取独立的键位方案文件 `path`（支持 `JetBrains` XML）。
 ///
 /// # Errors
 ///
 /// 文件无法读取或格式无效时返回界面语言的原因。
-pub fn read_file(path: &Path, os: Os) -> Result<Imported, String> {
+pub fn read_file(path: &Path, _os: Os) -> Result<Imported, String> {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase);
     match ext.as_deref() {
         Some("xml") => idea::read_file(path),
-        Some("json" | "jsonc") => vscode::read_file(path, os),
         _ => {
             let shown = path.display().to_string();
             let text = std::fs::read_to_string(path).map_err(|e| {
@@ -196,7 +172,6 @@ pub fn read_file(path: &Path, os: Os) -> Result<Imported, String> {
             })?;
             match text.trim_start().as_bytes().first() {
                 Some(b'<') => idea::parse_file_text(&text, &shown, path.parent()),
-                Some(b'[' | b'/') => vscode::parse_text(&text, &shown, os),
                 _ => Err(winc_i18n::t!(
                     "keymap-import-invalid",
                     path = shown.as_str()

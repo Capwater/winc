@@ -1,0 +1,276 @@
+//! Sublime Text 方案：取 Sublime Text 4 在 macOS、Windows 与 Linux 上的默认快捷键。
+//!
+//! Sublime Text 没有对应命令的（终端、Git、LSP、调试等），沿用 [`SUBLIME_FALLBACK`] 中不与本表或
+//! [`RESERVED`] 冲突的键（见 [`Preset::own_bindings`]）。
+
+use super::*;
+
+/// Sublime Text 常用、Winc 没有对应命令或不应由沿用的补充键位占用的快捷键，分 macOS 和
+/// 其他系统：避免按惯用的键执行含义不同的命令（例如 `Ctrl+B` / `⌘B` 在 Sublime Text 中是构建
+/// 而不是开关侧栏，`Ctrl+K Ctrl+B` 才是开关侧栏）。
+pub(crate) const RESERVED: (&[&str], &[&str]) = (
+    &[
+        "cmd+b",
+        "shift+cmd+b",
+        "ctrl+shift+p",
+        "ctrl+0",
+        "cmd+0",
+        "alt+cmd+c",
+        "alt+cmd+w",
+        "alt+cmd+r",
+    ],
+    &[
+        "ctrl+b",
+        "ctrl+shift+b",
+        "ctrl+0",
+        "alt+c",
+        "alt+w",
+        "alt+r",
+    ],
+);
+
+/// Sublime Text 方案。
+pub(crate) const SUBLIME: &[PresetRow] = &[
+    // Markdown 编辑区写作命令：与 Sublime Text / VS Code 一致，窄范围优先于 Global。
+    row(MarkdownBold, Markdown, &["cmd+b"], &["ctrl+b"]),
+    row(MarkdownItalic, Markdown, &["cmd+i"], &["ctrl+i"]),
+    // 导航与面板。
+    row(
+        ShowCommands,
+        Global,
+        &["shift+cmd+p"],
+        &["ctrl+shift+p"],
+    ),
+    row(QuickOpen, Global, &["cmd+p"], &["ctrl+p"]),
+    row(GoToSymbol, Global, &["cmd+r"], &["ctrl+r"]),
+    row(GoToLine, Global, &["ctrl+g"], &["ctrl+g"]),
+    row(GoToDefinition, Editor, &["f12"], &["f12"]),
+    row(FindReferences, Editor, &["shift+f12"], &["shift+f12"]),
+    row(SwitchHeaderSource, Editor, &["alt+cmd+up"], &["alt+o"]),
+    row(GoBack, Global, &["ctrl+-"], &["alt+-"]),
+    row(GoForward, Global, &["ctrl+shift+-"], &["shift+alt+-"]),
+    row(Settings, Global, &["cmd+,"], &["ctrl+,"]),
+    row(
+        KeyboardShortcuts,
+        Global,
+        &["cmd+k cmd+s"],
+        &["ctrl+k ctrl+s"],
+    ),
+    // 文件、标签页与窗口。
+    row(NewFile, Global, &["cmd+n"], &["ctrl+n"]),
+    row(NewWindow, Global, &["shift+cmd+n"], &["ctrl+shift+n"]),
+    row(OpenFile, Global, &["cmd+o"], &["ctrl+o"]),
+    row(Save, Global, &["cmd+s"], &["ctrl+s"]),
+    row(SaveAs, Global, &["shift+cmd+s"], &["ctrl+shift+s"]),
+    row(SaveAll, Global, &["alt+cmd+s"], &[]),
+    row(CloseTab, Global, &["cmd+w"], &["ctrl+w", "ctrl+f4"]),
+    row(CloseWindow, Global, &["shift+cmd+w"], &["ctrl+shift+w"]),
+    row(ReopenClosed, Global, &["shift+cmd+t"], &["ctrl+shift+t"]),
+    row(
+        NextTab,
+        Global,
+        &["alt+cmd+right", "shift+cmd+]"],
+        &["ctrl+pagedown"],
+    ),
+    row(
+        PreviousTab,
+        Global,
+        &["alt+cmd+left", "shift+cmd+["],
+        &["ctrl+pageup"],
+    ),
+    row(SwitchTab, Global, &["ctrl+tab"], &["ctrl+tab"]),
+    row(
+        SwitchTabBack,
+        Global,
+        &["ctrl+shift+tab"],
+        &["ctrl+shift+tab"],
+    ),
+    row(FocusTab1, Global, &["cmd+1"], &["alt+1"]),
+    row(FocusTab2, Global, &["cmd+2"], &["alt+2"]),
+    row(FocusTab3, Global, &["cmd+3"], &["alt+3"]),
+    row(FocusTab4, Global, &["cmd+4"], &["alt+4"]),
+    row(FocusTab5, Global, &["cmd+5"], &["alt+5"]),
+    row(FocusTab6, Global, &["cmd+6"], &["alt+6"]),
+    row(FocusTab7, Global, &["cmd+7"], &["alt+7"]),
+    row(FocusTab8, Global, &["cmd+8"], &["alt+8"]),
+    row(FocusTab9, Global, &["cmd+9"], &["alt+9"]),
+    row(ToggleSidebar, Global, &["cmd+k cmd+b"], &["ctrl+k ctrl+b"]),
+    row(FocusSidebar, Global, &["ctrl+0"], &["ctrl+0"]),
+    row(ShowFiles, Global, &["shift+cmd+e"], &["ctrl+shift+e"]),
+    row(ToggleTerminal, Everywhere, &["ctrl+`"], &["ctrl+`"]),
+    row(ToggleFullScreen, Global, &[], &["f11"]),
+    row(Quit, Global, &["cmd+q"], &[]),
+    row(
+        ZoomIn,
+        Everywhere,
+        &["cmd+=", "shift+cmd+=", "cmd+numpad_add"],
+        &["ctrl+=", "ctrl+shift+=", "ctrl+numpad_add"],
+    ),
+    row(
+        ZoomOut,
+        Everywhere,
+        &["cmd+-", "shift+cmd+-", "cmd+numpad_subtract"],
+        &["ctrl+-", "ctrl+shift+-", "ctrl+numpad_subtract"],
+    ),
+    row(
+        ResetZoom,
+        Everywhere,
+        &["cmd+0", "cmd+numpad0"],
+        &["ctrl+numpad0"],
+    ),
+    // 基础编辑与行操作。
+    row(Undo, Editor, &["cmd+z"], &["ctrl+z"]),
+    row(Redo, Editor, &["shift+cmd+z"], &["ctrl+y", "ctrl+shift+z"]),
+    row(Cut, Editor, &["cmd+x"], &["ctrl+x", "shift+delete"]),
+    row(Copy, Editor, &["cmd+c"], &["ctrl+c", "ctrl+insert"]),
+    row(Copy, Tree, &["cmd+c"], &["ctrl+c"]),
+    row(Paste, Global, &["cmd+v"], &["ctrl+v", "shift+insert"]),
+    row(SelectAll, Editor, &["cmd+a"], &["ctrl+a"]),
+    row(SelectAll, NotEditor, &["cmd+a"], &["ctrl+a"]),
+    row(ToggleComment, Editor, &["cmd+/"], &["ctrl+/"]),
+    row(
+        ToggleBlockComment,
+        Editor,
+        &["alt+cmd+/"],
+        &["ctrl+shift+/"],
+    ),
+    row(DeleteLine, Editor, &["ctrl+shift+k"], &["ctrl+shift+k"]),
+    row(
+        DeleteAllLeft,
+        Editor,
+        &["cmd+backspace"],
+        &["ctrl+shift+backspace"],
+    ),
+    row(DeleteAllRight, Editor, &["ctrl+k"], &["ctrl+k ctrl+k"]),
+    row(IndentLines, Editor, &["cmd+]"], &["ctrl+]"]),
+    row(OutdentLines, Editor, &["cmd+["], &["ctrl+["]),
+    row(
+        MoveLinesUp,
+        Editor,
+        &["ctrl+cmd+up"],
+        &["ctrl+shift+up"],
+    ),
+    row(
+        MoveLinesDown,
+        Editor,
+        &["ctrl+cmd+down"],
+        &["ctrl+shift+down"],
+    ),
+    row(CopyLinesDown, Editor, &["shift+cmd+d"], &["ctrl+shift+d"]),
+    row(JoinLines, Editor, &["cmd+j"], &["ctrl+j"]),
+    row(InsertLineBelow, Editor, &["cmd+enter"], &["ctrl+enter"]),
+    row(
+        InsertLineAbove,
+        Editor,
+        &["shift+cmd+enter"],
+        &["ctrl+shift+enter"],
+    ),
+    row(JumpToBracket, Editor, &["ctrl+m"], &["ctrl+m"]),
+    row(TransposeLetters, Editor, &["ctrl+t"], &["ctrl+t"]),
+    row(
+        TransformToUppercase,
+        Editor,
+        &["cmd+k cmd+u"],
+        &["ctrl+k ctrl+u"],
+    ),
+    row(
+        TransformToLowercase,
+        Editor,
+        &["cmd+k cmd+l"],
+        &["ctrl+k ctrl+l"],
+    ),
+    row(SortLinesAscending, Editor, &["f5"], &["f9"]),
+    // 选区与多光标。
+    row(SelectLine, Editor, &["cmd+l"], &["ctrl+l"]),
+    row(
+        ExpandSelection,
+        Editor,
+        &["ctrl+shift+space"],
+        &["ctrl+shift+space"],
+    ),
+    row(
+        AddCursorAbove,
+        Editor,
+        &["ctrl+shift+up"],
+        &["ctrl+alt+up"],
+    ),
+    row(
+        AddCursorBelow,
+        Editor,
+        &["ctrl+shift+down"],
+        &["ctrl+alt+down"],
+    ),
+    row(AddNextOccurrence, Editor, &["cmd+d"], &["ctrl+d"]),
+    row(
+        SkipToNextOccurrence,
+        Editor,
+        &["cmd+k cmd+d"],
+        &["ctrl+k ctrl+d"],
+    ),
+    row(
+        SelectAllOccurrences,
+        Editor,
+        &["ctrl+cmd+g"],
+        &["alt+f3"],
+    ),
+    row(
+        AddCursorsToLineEnds,
+        Editor,
+        &["shift+cmd+l"],
+        &["ctrl+shift+l"],
+    ),
+    row(RemoveSecondaryCursors, Editor, &["escape"], &["escape"]),
+    row(CursorUndo, Editor, &["cmd+u"], &["ctrl+u"]),
+    row(CursorRedo, Editor, &["shift+cmd+u"], &["ctrl+shift+u"]),
+    // 代码折叠（Sublime Text 默认 `Ctrl+K Ctrl+0` / `Ctrl+K Ctrl+J` 都是全部展开）。
+    row(Fold, Editor, &["alt+cmd+["], &["ctrl+shift+["]),
+    row(Unfold, Editor, &["alt+cmd+]"], &["ctrl+shift+]"]),
+    row(
+        UnfoldAll,
+        Editor,
+        &["cmd+k cmd+0", "cmd+k cmd+j"],
+        &["ctrl+k ctrl+0", "ctrl+k ctrl+j"],
+    ),
+    row(FoldLevel1, Editor, &["cmd+k cmd+1"], &["ctrl+k ctrl+1"]),
+    row(FoldLevel2, Editor, &["cmd+k cmd+2"], &["ctrl+k ctrl+2"]),
+    row(FoldLevel3, Editor, &["cmd+k cmd+3"], &["ctrl+k ctrl+3"]),
+    row(FoldLevel4, Editor, &["cmd+k cmd+4"], &["ctrl+k ctrl+4"]),
+    row(FoldLevel5, Editor, &["cmd+k cmd+5"], &["ctrl+k ctrl+5"]),
+    row(FoldLevel6, Editor, &["cmd+k cmd+6"], &["ctrl+k ctrl+6"]),
+    row(FoldLevel7, Editor, &["cmd+k cmd+7"], &["ctrl+k ctrl+7"]),
+    // 书签（先于编辑器 `GitRewordCommit` / `LspRename` 占据 `F2`）。
+    row(ToggleBookmark, Editor, &["cmd+f2"], &["ctrl+f2"]),
+    row(NextBookmark, Editor, &["f2"], &["f2"]),
+    row(PreviousBookmark, Editor, &["shift+f2"], &["shift+f2"]),
+    row(ClearBookmarks, Editor, &["shift+cmd+f2"], &["ctrl+shift+f2"]),
+    // 查找与替换。
+    row(Find, Global, &["cmd+f"], &["ctrl+f"]),
+    row(FindNext, EditorOrFind, &["cmd+g"], &["f3"]),
+    row(FindPrevious, EditorOrFind, &["shift+cmd+g"], &["shift+f3"]),
+    row(Replace, Global, &["alt+cmd+f"], &["ctrl+h"]),
+    row(FindInFiles, Global, &["shift+cmd+f"], &["ctrl+shift+f"]),
+    row(FindInFolder, Tree, &["shift+cmd+f"], &["ctrl+shift+f"]),
+    row(NextResult, Global, &["f4"], &["f4"]),
+    row(PreviousResult, Global, &["shift+f4"], &["shift+f4"]),
+    // macOS 上与系统文本框一致的 `⌃` 字母键（不覆盖 `⌃G` `⌃K` `⌃M` `⌃T`）。
+    row(CursorLineStart, Editor, &["ctrl+a", "ctrl+shift+a"], &[]),
+    row(CursorLineEnd, Editor, &["ctrl+e", "ctrl+shift+e"], &[]),
+    row(CursorLeft, Editor, &["ctrl+b"], &[]),
+    row(CursorRight, Editor, &["ctrl+f"], &[]),
+    row(CursorUp, Editor, &["ctrl+p"], &[]),
+    row(CursorDown, Editor, &["ctrl+n"], &[]),
+    row(DeleteLeft, Editor, &["ctrl+h"], &[]),
+    row(DeleteRight, Editor, &["ctrl+d"], &[]),
+    row(InsertLineBreak, Editor, &["ctrl+o"], &[]),
+];
+
+/// Sublime Text 方案在 Linux 上与 Windows 不同的键。
+pub(super) const SUBLIME_LINUX: &[PresetRow] = &[
+    row(Quit, Global, &[], &["ctrl+q"]),
+    row(
+        ZoomOut,
+        Everywhere,
+        &[],
+        &["ctrl+-", "ctrl+numpad_subtract"],
+    ),
+];

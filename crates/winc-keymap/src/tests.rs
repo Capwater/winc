@@ -67,19 +67,18 @@ fn plugin_targets_in_shortcuts_parse_and_stay_as_written() {
 }
 
 #[test]
-fn vscode_linux_navigation_and_f13_to_f24_parse_roundtrip() {
+fn sublime_navigation_and_f13_to_f24_parse_roundtrip() {
     let bindings_of = |all: &[Binding], action: Action| -> Vec<(Stroke, Option<Stroke>)> {
         all.iter()
             .filter(|b| b.action == action)
             .map(|b| (b.first, b.second))
             .collect()
     };
-    let linux = Custom::default().apply(Preset::VsCode, Os::Linux);
+    let linux = Custom::default().apply(Preset::Sublime, Os::Linux);
     assert_eq!(
         bindings_of(&linux, Action::GoBack),
         vec![
-            parse_spec("alt+left").unwrap(),
-            parse_spec("ctrl+alt+-").unwrap(),
+            parse_spec("alt+-").unwrap(),
             (
                 Stroke {
                     key: KeyCode::MouseBack,
@@ -92,8 +91,7 @@ fn vscode_linux_navigation_and_f13_to_f24_parse_roundtrip() {
     assert_eq!(
         bindings_of(&linux, Action::GoForward),
         vec![
-            parse_spec("alt+right").unwrap(),
-            parse_spec("ctrl+shift+-").unwrap(),
+            parse_spec("shift+alt+-").unwrap(),
             (
                 Stroke {
                     key: KeyCode::MouseForward,
@@ -103,23 +101,27 @@ fn vscode_linux_navigation_and_f13_to_f24_parse_roundtrip() {
             ),
         ]
     );
-    let mac_vs = Custom::default().apply(Preset::VsCode, Os::Mac);
+    let mac = Custom::default().apply(Preset::Sublime, Os::Mac);
     assert_eq!(
-        bindings_of(&mac_vs, Action::ToggleBlockComment),
-        vec![parse_spec("shift+alt+a").unwrap()]
+        bindings_of(&mac, Action::ToggleBlockComment),
+        vec![parse_spec("alt+cmd+/").unwrap()]
     );
     assert_eq!(
-        bindings_of(&mac_vs, Action::ToggleTerminalPanel),
+        bindings_of(&mac, Action::JoinLines),
         vec![parse_spec("cmd+j").unwrap()]
     );
-    let win_vs = Custom::default().apply(Preset::VsCode, Os::Windows);
+    let win = Custom::default().apply(Preset::Sublime, Os::Windows);
     assert_eq!(
-        bindings_of(&win_vs, Action::ToggleBlockComment),
-        vec![parse_spec("shift+alt+a").unwrap()]
+        bindings_of(&win, Action::ToggleBlockComment),
+        vec![parse_spec("ctrl+shift+/").unwrap()]
     );
     assert_eq!(
         bindings_of(&linux, Action::ToggleBlockComment),
-        vec![parse_spec("ctrl+shift+a").unwrap()]
+        vec![parse_spec("ctrl+shift+/").unwrap()]
+    );
+    assert_eq!(
+        bindings_of(&linux, Action::Quit),
+        vec![parse_spec("ctrl+q").unwrap()]
     );
     for n in 13..=24 {
         let spec = format!("ctrl+f{n}");
@@ -157,7 +159,7 @@ fn jetbrains_import_supports_multi_profile_standalone_xml_and_skipped_list() {
     .unwrap();
     std::fs::write(
         keymaps.join("Beta.xml"),
-        r#"<keymap version="1" name="Beta" parent="VSCode">
+        r#"<keymap version="1" name="Beta" parent="Sublime Text">
             <action id="GotoTypeDeclaration"><keyboard-shortcut first-keystroke="F13" /></action>
         </keymap>"#,
     )
@@ -172,22 +174,6 @@ fn jetbrains_import_supports_multi_profile_standalone_xml_and_skipped_list() {
     assert_eq!(bindings_of(&applied, Action::RenameFile), vec![expected]);
     assert_eq!(bindings_of(&applied, Action::LspRename), vec![expected]);
 
-    // Standalone VS Code keybindings.json import also works through the unified file importer.
-    let vs_file = dir.path().join("keybindings.json");
-    std::fs::write(
-        &vs_file,
-        r#"[
-            { "key": "ctrl+alt+p", "command": "workbench.action.quickOpen" },
-            { "key": "ctrl+alt+u", "command": "unknown.custom.command" }
-        ]"#,
-    )
-    .unwrap();
-    let imported = import::read_file(&vs_file, Os::Linux).unwrap();
-    assert_eq!(imported.preset, Preset::VsCode);
-    assert_eq!(imported.skipped, vec!["unknown.custom.command"]);
-    let applied = imported.custom.apply(imported.preset, Os::Linux);
-    assert!(bindings_of(&applied, Action::QuickOpen).contains(&parse_spec("ctrl+alt+p").unwrap()));
-
     // Profile selection reads the chosen profile and F13 binding.
     let beta = import::Source {
         kind: import::Editor::Idea,
@@ -196,7 +182,7 @@ fn jetbrains_import_supports_multi_profile_standalone_xml_and_skipped_list() {
         profile: Some("Beta".into()),
     };
     let imported = import::read(&beta, Os::Linux).unwrap();
-    assert_eq!(imported.preset, Preset::VsCode);
+    assert_eq!(imported.preset, Preset::Sublime);
     assert!(imported.skipped.is_empty());
     let applied = imported.custom.apply(imported.preset, Os::Linux);
     assert_eq!(
@@ -235,7 +221,7 @@ fn narrower_scope_coexists_with_global_while_same_scope_yields() {
     let mut custom = Custom::default();
     custom.set(Action::FindInFolder, vec![key]);
     custom.set(Action::FindInFiles, vec![key]);
-    let table = custom.apply(Preset::VsCode, Os::Windows);
+    let table = custom.apply(Preset::Sublime, Os::Windows);
 
     assert_eq!(
         lookup(&table, key.0, None, Context::Tree),
@@ -249,7 +235,7 @@ fn narrower_scope_coexists_with_global_while_same_scope_yields() {
     // 仅自定义窄范围时，不删掉宽范围的同一键。
     let mut tree_only = Custom::default();
     tree_only.set(Action::FindInFolder, vec![key]);
-    let table = tree_only.apply(Preset::VsCode, Os::Windows);
+    let table = tree_only.apply(Preset::Sublime, Os::Windows);
     assert_eq!(
         lookup(&table, key.0, None, Context::Tree),
         Lookup::Run(vec![Action::FindInFolder, Action::FindInFiles])
@@ -263,7 +249,7 @@ fn narrower_scope_coexists_with_global_while_same_scope_yields() {
     let palette_key = parse_spec("ctrl+shift+p").unwrap();
     let mut same_scope = Custom::default();
     same_scope.set(Action::FindInFiles, vec![palette_key]);
-    let table = same_scope.apply(Preset::VsCode, Os::Windows);
+    let table = same_scope.apply(Preset::Sublime, Os::Windows);
     assert_eq!(
         lookup(&table, palette_key.0, None, Context::Editor),
         Lookup::Run(vec![Action::FindInFiles])
@@ -279,7 +265,7 @@ fn narrower_scope_coexists_with_global_while_same_scope_yields() {
 
     // 清空绑定后重新查询生效范围时，`FindInFolder` 仍保持 `When::Tree`，不会误退回 `Global`。
     assert_eq!(
-        action_scopes(Action::FindInFolder, Preset::VsCode, Os::Windows),
+        action_scopes(Action::FindInFolder, Preset::Sublime, Os::Windows),
         vec![When::Tree]
     );
     assert_eq!(Action::FindInFolder.unbound_scope(), When::Tree);

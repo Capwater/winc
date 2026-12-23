@@ -1,4 +1,4 @@
-//! 内置的键位方案：IDEA、VS Code 和 Eclipse，取各自在三个系统上的默认快捷键。
+//! 内置的键位方案：IDEA 和 Sublime Text，取各自在三个系统上的默认快捷键。
 //!
 //! 每张表一行是一个命令在一个生效范围内的键，分 macOS 和其他系统两列，Linux 上与 Windows
 //! 不同的键另列一张表。各方案都没有的命令（终端面板内的切换、查找条的开关等）的键写在
@@ -6,8 +6,8 @@
 
 use super::*;
 
-mod eclipse;
-use eclipse::{ECLIPSE, RESERVED};
+mod sublime;
+use sublime::{RESERVED as SUBLIME_RESERVED, SUBLIME, SUBLIME_LINUX};
 
 /// 内置的键位方案。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -15,22 +15,19 @@ pub enum Preset {
     /// IDEA 的默认快捷键。
     #[default]
     Idea,
-    /// VS Code 的默认快捷键。
-    VsCode,
-    /// Eclipse 的默认快捷键。
-    Eclipse,
+    /// Sublime Text 的默认快捷键。
+    Sublime,
 }
 
 impl Preset {
     /// 全部方案，按设置中列出的顺序。
-    pub const ALL: [Preset; 3] = [Preset::Idea, Preset::VsCode, Preset::Eclipse];
+    pub const ALL: [Preset; 2] = [Preset::Idea, Preset::Sublime];
 
     /// 返回配置文件中的写法。
     pub fn key(self) -> &'static str {
         match self {
             Preset::Idea => "idea",
-            Preset::VsCode => "vscode",
-            Preset::Eclipse => "eclipse",
+            Preset::Sublime => "sublime",
         }
     }
 
@@ -43,15 +40,14 @@ impl Preset {
     pub fn title(self) -> &'static str {
         match self {
             Preset::Idea => "IntelliJ IDEA",
-            Preset::VsCode => "VS Code",
-            Preset::Eclipse => "Eclipse",
+            Preset::Sublime => "Sublime Text",
         }
     }
 
     /// 返回方案在 `os` 上的整张绑定表，生效范围小的绑定在前（见 [`lookup`]）。
     ///
-    /// `COMMON` 中的键在同一范围内被方案自己的表占用时不绑定，例如 VS Code 方案在 Windows、
-    /// Linux 上用 `Ctrl+Shift+5` 拆分终端，共用的「聚焦第 5 个终端」不再用它。
+    /// `COMMON` 中的键在同一范围内被方案自己的表占用时不绑定，例如 Sublime Text 方案中
+    /// `Ctrl+Shift+U` / `⇧⌘U` 是光标重做，共用的大小写切换不再用它。
     pub fn bindings(self, os: Os) -> Vec<Binding> {
         let own = self.own_bindings(os);
         let taken = |b: &Binding| {
@@ -71,29 +67,37 @@ impl Preset {
 impl Preset {
     /// 返回方案自己的表在 `os` 上的绑定，不含 `COMMON`。
     ///
-    /// Eclipse 方案中没有的命令沿用 IDEA 方案的键：同一命令在同一范围内没有 Eclipse 的键，且
-    /// 这个键在 Eclipse 方案中没有别的用途，也不是 Eclipse 惯用于其他命令的键（[`RESERVED`]）。
+    /// Sublime Text 方案中没有的命令沿用 `SUBLIME_FALLBACK` 的键：同一命令在同一范围内没有
+    /// Sublime Text 的键，且按键不与 Sublime Text 方案中已有的绑定冲突，也不是 Sublime Text
+    /// 惯用于其他命令的键（[`SUBLIME_RESERVED`]）。
     fn own_bindings(self, os: Os) -> Vec<Binding> {
         match self {
             Preset::Idea => rows_bindings(IDEA, IDEA_LINUX, os),
-            Preset::VsCode => rows_bindings(VSCODE, VSCODE_LINUX, os),
-            Preset::Eclipse => {
-                let mut own = rows_bindings(ECLIPSE, &[], os);
+            Preset::Sublime => {
+                let mut own = rows_bindings(SUBLIME, SUBLIME_LINUX, os);
                 let reserved = match os {
-                    Os::Mac => RESERVED.0,
-                    Os::Windows | Os::Linux => RESERVED.1,
+                    Os::Mac => SUBLIME_RESERVED.0,
+                    Os::Windows | Os::Linux => SUBLIME_RESERVED.1,
                 };
                 let reserved: Vec<_> = reserved.iter().filter_map(|k| parse_spec(k)).collect();
                 let free = |b: &Binding| {
                     !reserved.contains(&(b.first, b.second))
                         && !(own.iter()).any(|o| {
                             (o.action, o.when) == (b.action, b.when)
-                                || (o.first, o.second) == (b.first, b.second)
+                                || conflicts(
+                                    ((o.first, o.second), o.when),
+                                    ((b.first, b.second), b.when),
+                                )
                         })
                 };
-                let inherited: Vec<Binding> = (rows_bindings(IDEA, IDEA_LINUX, os).into_iter())
-                    .filter(free)
-                    .collect();
+                let inherited: Vec<Binding> = (rows_bindings(
+                    SUBLIME_FALLBACK,
+                    SUBLIME_FALLBACK_LINUX,
+                    os,
+                )
+                .into_iter())
+                .filter(free)
+                .collect();
                 own.extend(inherited);
                 own
             }
@@ -294,7 +298,7 @@ pub(super) const COMMON: &[PresetRow] = &[
     // 日志视图中刷新提交日志、分支、工作树与未提交的更改（焦点在日志视图外时不生效）。
     row(GitRefreshLog, Editor, &["cmd+r"], &["f5"]),
     // 两套方案在 macOS 上都用 ⌃⌘F，与菜单栏「窗口」菜单中的「进入全屏幕」相同。Windows、Linux
-    // 上只有 VS Code 方案用 F11，IDEA 方案的 F11 是书签（见 `ToggleBookmark`）。
+    // 上只有 Sublime Text 方案用 F11，IDEA 方案的 F11 是书签（见 `ToggleBookmark`）。
     row(ToggleFullScreen, Global, &["ctrl+cmd+f"], &[]),
 ];
 
@@ -646,8 +650,8 @@ pub(super) const IDEA_LINUX: &[PresetRow] = &[
     row(ResetZoom, Everywhere, &[], &["ctrl+shift+alt+0"]),
 ];
 
-/// VS Code 方案。
-pub(super) const VSCODE: &[PresetRow] = &[
+/// Sublime Text 方案未单独定义的命令所沿用的补充键位（终端、Git、LSP、调试、分栏等）。
+pub(super) const SUBLIME_FALLBACK: &[PresetRow] = &[
     // ⌘K 是组合键的前缀，插入链接使用 ⌥⌘K。
     row(MarkdownLink, Markdown, &["alt+cmd+k"], &["ctrl+alt+k"]),
     row(NextError, Terminal, &["f8"], &["f8"]),
@@ -1061,8 +1065,8 @@ pub(super) const VSCODE: &[PresetRow] = &[
     row(InsertLineBreak, Editor, &["ctrl+o"], &[]),
 ];
 
-/// VS Code 方案在 Linux 上与 Windows 不同的键。
-pub(super) const VSCODE_LINUX: &[PresetRow] = &[
+/// `SUBLIME_FALLBACK` 在 Linux 上与 Windows 不同的键。
+pub(super) const SUBLIME_FALLBACK_LINUX: &[PresetRow] = &[
     row(CopyLinesUp, Editor, &[], &["ctrl+shift+alt+up"]),
     row(CopyLinesDown, Editor, &[], &["ctrl+shift+alt+down"]),
     row(Format, Editor, &[], &["ctrl+shift+i"]),
