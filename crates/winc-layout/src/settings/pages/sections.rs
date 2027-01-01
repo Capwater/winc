@@ -25,7 +25,7 @@ impl SettingsPage {
             SettingsPage::Files => files(),
             SettingsPage::Markdown => markdown(),
             SettingsPage::Terminal => terminal(),
-            SettingsPage::Git => git(listed, true),
+            SettingsPage::Git => git(listed),
             SettingsPage::Remote => remote(listed),
             SettingsPage::Debug => vec![
                 group(
