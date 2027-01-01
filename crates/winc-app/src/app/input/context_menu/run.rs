@@ -687,7 +687,6 @@ impl App {
                 MenuCommand::BackgroundNone => self.set_background_image(None),
                 _ => {}
             },
-            MenuTarget::CommitPrompt => {}
             MenuTarget::Zoom => {
                 if let MenuCommand::Zoom(i) = command
                     && let Some(&zoom) = crate::app::settings::ZOOM_STEPS.get(i)

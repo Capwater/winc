@@ -1066,7 +1066,7 @@ fn draw_card(
                     .iter()
                     .map(|(r, _)| r.x)
                     .reduce(f32::min)
-                    .unwrap_or_else(|| parts.generate.unwrap_or(menu).x)
+                    .unwrap_or(menu.x)
                     - 8.0
             }
         };

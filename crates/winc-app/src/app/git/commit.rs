@@ -595,8 +595,6 @@ pub enum CommitTarget {
     Branch,
     /// 分支行右端的同步控件：同步、发布或获取，见 [`App::git_sync`]。
     Sync,
-    /// 提交卡片底行的「生成提交信息」：用设置的模型生成；生成期间再次点击即取消。
-    Generate,
     /// 提交主按钮。
     Commit,
     /// 提交菜单。放不下并排按钮时在这里提供「提交并推送」。
@@ -675,8 +673,6 @@ pub(crate) struct CommitParts {
     pub commit: Rect,
     /// 提交菜单的下拉箭头。
     pub commit_menu: Rect,
-    /// 下拉箭头左侧的「生成提交信息」；未开启「AI 生成提交信息」或底行空间不足时为 `None`。
-    pub generate: Option<Rect>,
     /// 底行供 `where: "gitCommit"` 插件按钮使用的区域；没有可见插件按钮时为空。
     pub plugin_buttons: Rect,
     /// 与提交按钮并排的「提交并推送…」按钮；底行放不下、或者这时不能推送时为 `None`，推送在
@@ -737,8 +733,6 @@ enum Outcome {
     /// 读到了文件在暂存区中的内容：仓库、文件、发出读取时暂存区的版本、内容（不是文本时为
     /// `None`）。
     IndexText(PathBuf, PathBuf, u64, Option<String>),
-    /// 生成的编号和结果。失败时带有原因，以及是否提示证书设置。
-    Generated(u64, Result<String, (String, bool)>),
     /// 提交历史读取完成。
     History(history::HistoryOutcome),
     /// 准备好了储藏或提交里一个文件的差异：请求序号、标签的标题，或者失败的原因。

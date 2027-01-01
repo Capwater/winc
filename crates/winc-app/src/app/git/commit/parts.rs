@@ -2,9 +2,8 @@
 
 use super::*;
 
-/// 提交卡片底行的按钮：提交、下拉箭头、并排的「提交并推送…」、「生成提交信息」（后两项没有时
-/// 为 `None`）和插件按钮区域。
-type CardButtons = (Rect, Rect, Option<Rect>, Option<Rect>, Rect);
+/// 提交卡片底行的按钮：提交、下拉箭头、并排的「提交并推送…」（没有时为 `None`）和插件按钮区域。
+type CardButtons = (Rect, Rect, Option<Rect>, Rect);
 
 impl App {
     /// 计算提交视图的布局。
@@ -64,7 +63,7 @@ impl App {
         } else {
             Default::default()
         };
-        let (commit, commit_menu, push, generate, plugin_buttons) = buttons;
+        let (commit, commit_menu, push, plugin_buttons) = buttons;
         let top = banner.map_or(branch.bottom(), |(rect, _)| rect.bottom());
         let list_y = top + SIDEBAR_LIST_GAP;
         let above = match (card, undo) {
@@ -121,7 +120,6 @@ impl App {
             commit,
             commit_menu,
             push,
-            generate,
             plugin_buttons,
             undo,
             stashes,
@@ -180,8 +178,7 @@ impl App {
     }
 
     /// 勾选式下提交卡片底行 `footer` 的各个按钮：「提交」「提交并推送…」靠左并排，下拉箭头在
-    /// 最右，开启「AI 生成提交信息」时生成按钮在箭头左侧，插件按钮排在其左侧。空间不足时先将
-    /// 「提交并推送…」移入下拉菜单，仍然不足时不显示生成按钮。
+    /// 最右，插件按钮排在其左侧。空间不足时将「提交并推送…」移入下拉菜单。
     fn classic_card_buttons(&self, footer: Rect) -> CardButtons {
         use winc_config::plugin::ButtonLocation;
         use winc_theme::BUTTON_SMALL;
@@ -192,7 +189,6 @@ impl App {
         let room = (commit_menu.x - PUSH_GAP - footer.x).max(0.0);
         let normal = labels.button + 2.0 * BUTTON_PAD;
         let push_w = labels.push + 2.0 * BUTTON_PAD;
-        let generate_w = 0.0;
         let plugins = self.visible_plugin_buttons(ButtonLocation::GitCommit);
         let plugins_w: f32 = plugins
             .iter()
@@ -201,22 +197,13 @@ impl App {
         // 只按普通文案决定是否并排。若用 ⌥ 文案或动画中的宽度，按钮显隐会反过来改变下一帧的文案和动作。
         let beside = labels.push > 0.0
             && self.commit_can_push()
-            && normal + PUSH_GAP + push_w + generate_w + plugins_w <= room;
+            && normal + PUSH_GAP + push_w + plugins_w <= room;
         let natural = match labels.alternate {
             Some(width) if !beside => width + 2.0 * BUTTON_PAD,
             _ => normal,
         };
-        let generate = (generate_w > 0.0 && natural + generate_w <= room).then(|| {
-            Rect::new(
-                commit_menu.x - generate_w,
-                footer.y,
-                BUTTON_MENU_W,
-                FOOTER_H,
-            )
-        });
         let reserved = if beside { PUSH_GAP + push_w } else { 0.0 };
-        let generate_used = generate.map_or(0.0, |_| generate_w);
-        let plugin_right = generate.unwrap_or(commit_menu).x - PUSH_GAP;
+        let plugin_right = commit_menu.x - PUSH_GAP;
         let plugin_left = footer.x + natural.min(room) + reserved + PUSH_GAP;
         let plugin_buttons = if plugins_w > 0.0 {
             Rect::new(
@@ -238,11 +225,11 @@ impl App {
             pr -= w + PUSH_GAP;
             fitted_plugins_w += w + PUSH_GAP;
         }
-        let available = (room - reserved - generate_used - fitted_plugins_w).max(0.0);
+        let available = (room - reserved - fitted_plugins_w).max(0.0);
         let width = (self.git.commit.button_motion)
             .map_or(natural, |(from, clock)| clock.between(from, natural));
         let commit = Rect::new(footer.x, footer.y, width.min(available), FOOTER_H);
         let push = beside.then(|| Rect::new(commit.right() + PUSH_GAP, footer.y, push_w, FOOTER_H));
-        (commit, commit_menu, push, generate, plugin_buttons)
+        (commit, commit_menu, push, plugin_buttons)
     }
 }

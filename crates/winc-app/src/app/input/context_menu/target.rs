@@ -135,8 +135,6 @@ pub enum MenuTarget {
     Zoom,
     /// 设置的外观页中的「背景图片」。
     BackgroundImage,
-    /// 设置的 Git 页中的「提交信息提示词」。
-    CommitPrompt,
     /// 设置的外观页中的「背景显示方式」。
     BackgroundFit,
     /// 设置中「Markdown 默认视图」的选项菜单。

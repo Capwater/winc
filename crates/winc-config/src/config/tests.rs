@@ -682,18 +682,6 @@ fn structured_lsp_commands_preserve_program_boundaries_with_or_without_empty_arg
 }
 
 #[test]
-fn configuration_diagnostics_hide_malformed_credential_values() {
-    let (_, problems) = Config::parse_at(
-        Path::new("config.json"),
-        r#"{"ai":{"apiKey":1234567890123456}}"#,
-        false,
-    );
-    assert_eq!(problems.len(), 1);
-    assert_eq!(problems[0].field, "ai.apiKey");
-    assert!(!problems[0].message.contains("1234567890123456"));
-}
-
-#[test]
 fn saving_server_settings_preserves_other_servers_and_reports_same_entry_conflicts() {
     let dir =
         std::env::temp_dir().join(format!("winc-server-settings-merge-{}", std::process::id()));

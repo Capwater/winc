@@ -30,7 +30,6 @@ pub(super) fn label(key: &str) -> Option<&'static str> {
         "git.ignoredRepositories" => t!("settings-config-ignored-repositories"),
         "git.worktreeCopy" => t!("settings-config-worktree-copy"),
         "git.forges" => t!("settings-config-forges"),
-        "ai.headers" => t!("settings-config-ai-headers"),
         "remote.hosts" => t!("settings-config-remote-hosts"),
         "remote.localFolders" => t!("settings-config-local-folders"),
         "remote.ignoreRecentHosts" => t!("settings-config-ignore-recent-hosts"),

@@ -61,8 +61,6 @@ pub struct SettingsState {
     ///
     /// 打开时覆盖整个窗口，键盘和鼠标都先交给浮层。
     pub open: bool,
-    /// 是否在用自定义的提交信息提示词；打开浮层时读取一次，绘制时不读磁盘。
-    pub(crate) custom_commit_prompt: bool,
     /// 本次打开了只对新终端生效的设置、且已有终端：关闭浮层时提示。
     pub(crate) new_terminal_hint: bool,
     /// 当前选中的设置项，由键盘上下键或鼠标点击选中；右侧显示的是该设置项所在的那一页。
@@ -411,7 +409,6 @@ impl App {
         self.finish_name_input();
 
         self.settings.open = true;
-        self.settings.custom_commit_prompt = false;
         self.settings.motion = if self.is_settings_window() {
             None
         } else {

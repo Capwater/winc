@@ -543,10 +543,6 @@ pub enum MenuCommand {
     BackgroundChoose,
     /// 背景图片菜单：不使用背景图片。
     BackgroundNone,
-    /// 提交信息提示词菜单：在编辑区编辑。
-    CommitPromptEdit,
-    /// 提交信息提示词菜单：恢复内置的提示词。
-    CommitPromptReset,
     /// 设置中「背景显示方式」菜单的一项，参数为
     /// [`BackgroundFit::ALL`](winc_config::BackgroundFit::ALL) 中的序号（从 0 起）。
     BackgroundFit(usize),

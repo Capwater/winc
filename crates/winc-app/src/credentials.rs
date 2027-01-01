@@ -78,10 +78,6 @@ const PLUGIN: &str = "Winc Plugin";
 const GITHUB: &str = "Winc GitHub";
 /// GitHub 令牌的条目名。
 const GITHUB_ENTRY: &str = "token";
-/// 模型服务的密钥的服务名，与插件机密设置分开，插件读不到。
-const AI: &str = "Winc AI";
-/// 模型服务的密钥的条目名。
-const AI_ENTRY: &str = "api-key";
 
 /// 一份已保存的凭据。
 #[derive(Clone, PartialEq, Eq)]

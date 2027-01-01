@@ -236,8 +236,7 @@ impl App {
     }
 }
 
-/// 返回照原样保存的一项文本设置在配置中的值：调用模型的接口地址、模型名或推理强度
-/// （见 [`Setting::is_ai_text`]），粘贴图片的目录、文件名（见 [`Setting::is_markdown_image`]），
+/// 返回照原样保存的一项文本设置在配置中的值：粘贴图片的目录、文件名（见 [`Setting::is_markdown_image`]），
 /// 终端的启动目录和外部程序、工作树目录、Vim 前缀键或单词分隔符。
 fn plain_text(config: &mut Config, setting: Setting) -> &mut Option<String> {
     match setting {

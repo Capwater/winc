@@ -432,8 +432,6 @@ pub(super) fn command_label(command: MenuCommand) -> &'static str {
         MenuCommand::MoreRecent => t!("workspace-recent-more"),
         MenuCommand::BackgroundChoose => t!("settings-background-choose"),
         MenuCommand::BackgroundNone => t!("settings-background-none"),
-        MenuCommand::CommitPromptEdit => t!("settings-ai-commit-prompt-edit"),
-        MenuCommand::CommitPromptReset => t!("settings-reset"),
         MenuCommand::PastePlain => t!("menu-paste-plain"),
         MenuCommand::OpenImage => t!("menu-open-image"),
         MenuCommand::CopyImage => t!("menu-copy-image"),
