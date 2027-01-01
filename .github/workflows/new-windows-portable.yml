@@ -13,7 +13,7 @@ jobs:
     env:
       CARGO_INCREMENTAL: 0
       TARGET: x86_64-pc-windows-msvc
-      WATCH_TARGET: x86_64-unknown-linux-musl
+      WSL_SERVER_TARGET: x86_64-unknown-linux-musl
     defaults:
       run:
         shell: bash
@@ -39,7 +39,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ steps.toolchain.outputs.version }}
-          targets: ${{ env.TARGET }},${{ env.WATCH_TARGET }}
+          targets: ${{ env.TARGET }},${{ env.WSL_SERVER_TARGET }}
 
       - name: Pin Rust toolchain for later steps
         env:
@@ -56,11 +56,13 @@ jobs:
           cargo build --release --locked --target "$TARGET" -p winc -p winc-pty
           cargo xtask icons "target/$TARGET/release/bundle/icons"
 
-      - name: Compile WSL file watcher
+      - name: Compile WSL remote server
         env:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
-          cargo build --release --locked --target "$WATCH_TARGET" -p winc-watch
+          cargo build --release --locked --target "$WSL_SERVER_TARGET" -p winc-server
+          mkdir -p target/remote-server
+          cp "target/$WSL_SERVER_TARGET/release/winc-server" target/remote-server/winc-server-Linux-x86_64
 
       - name: Fetch ConPTY runtime
         shell: pwsh

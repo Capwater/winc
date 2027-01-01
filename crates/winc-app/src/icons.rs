@@ -7,6 +7,7 @@
 //! 图标尺寸以「宽×高」标注，单位为逻辑像素。多数图标以中心点定位；文件、目录、新建文件与文档
 //! 图标以左上角定位，具体见各函数的参数说明。
 
+pub(crate) mod agents;
 mod debug;
 mod files;
 mod search;
@@ -153,6 +154,23 @@ pub fn external(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: R
     draw(frame, icon, center, extent, CHEVRON_STROKE, color, clip);
 }
 
+/// 绘制标签栏的后退、前进水平箭头（`forward` 为 `true` 时朝右）。
+pub fn nav_arrow(
+    frame: &mut Frame<'_>,
+    center: (f32, f32),
+    forward: bool,
+    color: Color,
+    clip: Rect,
+) {
+    let icon = if forward {
+        Icon::ArrowRight
+    } else {
+        Icon::ArrowLeft
+    };
+    let extent = fit(10.0, 12.0);
+    draw(frame, icon, center, extent, STROKE, color, clip);
+}
+
 /// 绘制提醒图标，12×11：三角形内一个感叹号。
 pub fn warning(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
     let (icon, extent) = (Icon::Warning, 2.0 * RING);
@@ -268,7 +286,7 @@ fn grid(extent: f32) -> f32 {
     extent * GRID_PER_EXTENT
 }
 
-/// 将图标笔画变换到窗口坐标。未转动时用 [`Icon::placement`] 将横竖线对齐到物理像素。
+/// 将图标中 `keep` 选取的笔画变换到窗口坐标。未转动时按完整图标对齐物理像素。
 fn shape(
     icon: Icon,
     (cx, cy): (f32, f32),
@@ -276,6 +294,7 @@ fn shape(
     angle: f32,
     width: f32,
     scale: f32,
+    keep: impl Fn(&cpui_icons::Shape) -> bool,
 ) -> Strokes<40> {
     let (mut unit, mut origin) = (size / cpui_icons::GRID, (cx - size / 2.0, cy - size / 2.0));
     if angle == 0.0 {
@@ -289,44 +308,16 @@ fn shape(
         unit = place.side / scale / cpui_icons::GRID;
     }
     let half = cpui_icons::GRID / 2.0;
-    let (sin, cos) = angle.sin_cos();
-    // 转动绕图标的中心；屏幕坐标的 `y` 轴向下，该旋转在屏幕上表现为顺时针。
     let center = (origin.0 + half * unit, origin.1 + half * unit);
-    let at = |(x, y): (f32, f32)| {
-        let (dx, dy) = ((x - half) * unit, (y - half) * unit);
-        (
-            center.0 + dx * cos - dy * sin,
-            center.1 + dx * sin + dy * cos,
-        )
-    };
     let mut out = Strokes::new();
-    for part in &icon.shapes() {
-        out.push(match *part {
-            cpui_icons::Shape::Line { from, to } => {
-                let ((x0, y0), (x1, y1)) = (at(from), at(to));
-                Stroke::Line(x0, y0, x1, y1)
-            }
-            cpui_icons::Shape::Circle { center, radius } => {
-                let (x, y) = at(center);
-                Stroke::Circle(x, y, radius * unit)
-            }
-            cpui_icons::Shape::Arc {
-                center,
-                radius,
-                start,
-                end,
-            } => {
-                let (x, y) = at(center);
-                let (start, end) = (start.to_radians() + angle, end.to_radians() + angle);
-                Stroke::Arc(x, y, radius * unit, start, end)
-            }
-        });
-    }
+    let shapes = icon.shapes();
+    let parts = shapes.iter().copied().filter(keep);
+    out.extend(winc_typeset::icon_strokes(parts, center, unit, angle));
     out
 }
 
 /// 绘制图标 `icon`：外形约 `extent` 逻辑像素见方，中心在 `center`，笔宽 `width`。
-fn draw(
+pub(crate) fn draw(
     frame: &mut Frame<'_>,
     icon: Icon,
     center: (f32, f32),
@@ -350,7 +341,15 @@ fn draw_turned(
     color: Color,
     clip: Rect,
 ) {
-    let strokes = shape(icon, center, grid(extent), angle, width, frame.scale());
+    let strokes = shape(
+        icon,
+        center,
+        grid(extent),
+        angle,
+        width,
+        frame.scale(),
+        |_| true,
+    );
     frame.stroke(strokes.as_slice(), width, color, clip);
 }
 
@@ -507,11 +506,24 @@ pub fn sync_turned(frame: &mut Frame<'_>, center: (f32, f32), turn: f32, color: 
     draw_turned(frame, icon, center, extent, angle, RING_STROKE, color, clip);
 }
 
-/// 绘制「全部折叠」图标，11×12：圆角卡片内一道横线，卡片上方露出后面一张较窄卡片的上沿，表示
-/// 卡片叠放。
-pub fn collapse_all(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
-    let (icon, extent) = (Icon::CollapseAll, fit(12.0, 16.0));
-    draw(frame, icon, center, extent, RING_STROKE, color, clip);
+/// 绘制「全部展开」（`expand` 为真）或「全部折叠」图标。
+pub fn fold_all(frame: &mut Frame<'_>, center: (f32, f32), expand: bool, color: Color, clip: Rect) {
+    // 两个图标在网格中的占幅不同，分别对齐像素会使外框跳动。
+    // 共用展开图标，折叠时只去掉加号的竖线。
+    let mid = cpui_icons::GRID / 2.0;
+    let strokes = shape(
+        Icon::ExpandAll,
+        center,
+        grid(12.0),
+        0.0,
+        RING_STROKE,
+        frame.scale(),
+        |part| match part {
+            cpui_icons::Shape::Line { from, to } if from.0 == mid && to.0 == mid => expand,
+            _ => true,
+        },
+    );
+    frame.stroke(strokes.as_slice(), RING_STROKE, color, clip);
 }
 
 /// 绘制「定位当前文件」图标，13×13：一个圆加四条由圆周向内伸出的刻度，中心留空。
@@ -593,10 +605,15 @@ pub fn check(frame: &mut Frame<'_>, center: (f32, f32), size: f32, color: Color,
 /// 绘制「历史」图标，约 13×13：与 `refresh` 同样大小的圆，箭头方向相反（逆时针），圆内有时针
 /// 与分针，表示查看提交记录。
 ///
-/// 视觉重量与标题行的 `refresh`、`collapse_all` 等按钮一致。
+/// 视觉重量与标题行的 `refresh`、`fold_all` 等按钮一致。
 pub fn history(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
     let (icon, extent) = (Icon::History, fit(2.0 * RING, 17.0));
     draw(frame, icon, center, extent, RING_STROKE, color, clip);
+}
+
+/// 绘制「生成」图标，约 13×13：左下一个大的四角星，右上一个小的；星的四条边向内凹。
+pub fn sparkle(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
+    draw(frame, Icon::Sparkle, center, 13.0, STROKE, color, clip);
 }
 
 /// 绘制「并排比较」图标，约 12×11：一个圆角框，中央一道竖线分成左右两栏，两栏内各一道短横。
@@ -804,18 +821,6 @@ pub fn panel(frame: &mut Frame<'_>, center: (f32, f32), right: bool, color: Colo
     framed(frame, icon, center, color, clip);
 }
 
-/// 绘制「移到编辑器标签」图标：与 [`panel`] 相同的圆角框和隔出的面板，一个箭头从面板的分隔线
-/// 指向框中其余的部分，表示终端从面板移到编辑区。`right` 为 `true` 时面板在右侧，箭头朝左；
-/// 否则面板在下方，箭头朝上。
-pub fn to_editor(frame: &mut Frame<'_>, center: (f32, f32), right: bool, color: Color, clip: Rect) {
-    let icon = if right {
-        Icon::PanelRightToEditor
-    } else {
-        Icon::PanelBottomToEditor
-    };
-    framed(frame, icon, center, color, clip);
-}
-
 /// 绘制「分栏」图标：与侧栏开关尺寸相同的圆角框，中央一道竖线分成左右两半（左侧为代码，右侧
 /// 为预览）。
 pub fn split(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
@@ -875,6 +880,11 @@ pub fn terminal(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: R
 /// 用于状态栏，位于终端图标的左边，线宽和外框的宽度与它一致。
 pub fn remote(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
     framed(frame, Icon::Server, center, color, clip);
+}
+
+/// 绘制状态栏左侧远程主机胶囊里的小号服务器图标。
+pub fn remote_small(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: Rect) {
+    draw(frame, Icon::Server, center, 11.0, 1.3, color, clip);
 }
 
 /// 绘制书签图标，7×11：竖条，下端中央有一个缺口。

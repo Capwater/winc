@@ -3,31 +3,6 @@
 use super::*;
 
 impl App {
-    /// 当前能用的侧栏视图：文件、搜索，Git 模块开着且目录在仓库里时再加提交。
-    pub(crate) fn sidebar_views(&self) -> Vec<winc_layout::SidebarView> {
-        let mut views = winc_layout::BASE_VIEWS.to_vec();
-        if self.git.root.is_some() {
-            views.push(winc_layout::SidebarView::Commit);
-        }
-        views
-    }
-
-    /// 顶栏里各视图切换图标的位置。
-    ///
-    /// 「提交」一段出现、消失途中按比例变窄，消失途中也还在。
-    pub(crate) fn sidebar_tabs(&self) -> Vec<(Rect, winc_layout::SidebarView)> {
-        use winc_layout::SidebarView;
-        let mut views = self.sidebar_views();
-        if !views.contains(&SidebarView::Commit) && self.view_tab_share(SidebarView::Commit) > 0.0 {
-            views.push(SidebarView::Commit);
-        }
-        let views: Vec<_> = views
-            .into_iter()
-            .map(|v| (v, self.view_tab_share(v)))
-            .collect();
-        winc_layout::view_tabs(self.layout.sidebar_button, self.layout.sidebar, &views)
-    }
-
     /// 视图 `view` 那一段的显示比例：「提交」一段出现、消失途中小于 1。
     pub(crate) fn view_tab_share(&self, view: winc_layout::SidebarView) -> f32 {
         match view {
@@ -76,7 +51,7 @@ impl App {
         let Some(status) = self.git.status.as_ref() else {
             return false;
         };
-        // 多仓库时其他仓库有更改即显示：其中勾选的文件随当前仓库一并提交。
+        // 其他仓库有更改时仍可勾选文件，或从提交菜单切换暂存区的提交范围。
         !status.entries.is_empty()
             || status.operation.is_some()
             || self.git.commit.amend
@@ -84,16 +59,24 @@ impl App {
             || (self.commit_shows_others() && self.others_changed())
     }
 
-    /// 提交按钮现在是不是「提交并推送」：按住 ⌥ 时是（和项目菜单里 ⌥ 换出备选项一样），合并、变基
-    /// 停着时、修改上一次提交时、正在提交时不是：前两种推送没有意义或要强制推送。旁边已经并排
-    /// 放着「提交并推送…」时也不是：两个按钮不写同一件事。
-    pub(crate) fn commit_pushes(&self) -> bool {
-        self.pointer.modifiers.alt_key()
-            && self.commit_parts().push.is_none()
-            && !self.git.commit.busy
-            && !self.git.commit.amend
+    /// 合并、变基暂停时和修改上一次提交、并入历史提交时，推送没有意义或需要强制推送。
+    pub(super) fn commit_can_push(&self) -> bool {
+        !self.git.commit.amend
             && self.git.commit.into.is_none()
             && (self.git.status.as_ref()).is_some_and(|s| s.operation.is_none())
+    }
+
+    /// 按住 ⌥ 请求把主按钮换成「提交并推送」。是否采用备选文字取决于排版结果。
+    pub(crate) fn commit_push_requested(&self) -> bool {
+        self.pointer.modifiers.alt_key()
+            && !self.git.commit.busy
+            && self.git.commit.committed.is_none()
+            && self.commit_can_push()
+    }
+
+    /// 已经有并排的「提交并推送…」时，主按钮和快捷键仍然只提交。
+    pub(crate) fn commit_pushes(&self) -> bool {
+        self.commit_push_requested() && self.commit_parts().push.is_none()
     }
 
     /// 提交卡片露出的比例：0 表示完全收在视图底部下面，1 表示完全露出；滑进、滑出途中跟着时钟。
@@ -170,22 +153,31 @@ impl App {
     ///
     /// 修改提交、合并或变基暂停时按钮另有说法，没有可以提交的内容时也不写范围，都返回 `None`。
     pub(crate) fn commit_scope(&self) -> Option<CommitScope> {
-        let status = self.git.status.as_ref()?;
+        self.commit_scope_for(self.git.status.as_ref()?, self.other_commit_counts())
+    }
+
+    pub(super) fn commit_scope_for(
+        &self,
+        status: &Status,
+        (repositories, files): (usize, usize),
+    ) -> Option<CommitScope> {
         if self.git.commit.amend || status.operation.is_some() {
             return None;
         }
         if !self.git.commit.staging {
-            let count =
-                self.git.commit.picked_entries(status).count() + self.other_committed_count();
+            let count = self.git.commit.current_commit_count(status) + files;
             return (count > 0).then_some(CommitScope::Staged(count));
         }
-        // 其他仓库暂存的内容一并提交；此时当前仓库只提交已暂存的部分。
-        let others = self.other_staged_count();
-        match CommitScope::of(status) {
-            CommitScope::Staged(count) => Some(CommitScope::Staged(count + others)),
-            _ if others > 0 => Some(CommitScope::Staged(others)),
-            scope => Some(scope).filter(|scope| *scope != CommitScope::Nothing),
+        if repositories == 0 {
+            let own = CommitScope::of(status);
+            return (own != CommitScope::Nothing).then_some(own);
         }
+        // 其他仓库有暂存内容时，当前仓库不再兜底暂存全部。
+        let staged = self.git.commit.current_commit_count(status);
+        Some(CommitScope::StagedIn {
+            files: files + staged,
+            repositories: repositories + usize::from(staged > 0),
+        })
     }
 
     /// 可以撤销的上一次提交：`HEAD` 在分支上，指向的提交还没推送到上游（没有上游，或者本地

@@ -193,8 +193,8 @@ fn apply_chain(preset: Preset, chain: &[Keymap]) -> Imported {
     }
 }
 
-/// 返回内置方案 `name` 对应的键位方案：IDEA 的默认方案为 [`Preset::Idea`]，Sublime Text 方案为
-/// [`Preset::Sublime`]，其他内置方案为 `Some(None)`；不是内置方案时返回 `None`。
+/// 返回内置方案 `name` 对应的键位方案：IDEA 的默认方案为 [`Preset::Idea`]，Sublime Text
+/// 方案为 [`Preset::Sublime`]，其他内置方案为 `Some(None)`；不是内置方案时返回 `None`。
 fn builtin(name: &str) -> Option<Option<Preset>> {
     match name {
         "$default" | "Mac OS X 10.5+" | "Mac OS X" | "Default for XWin" | "Default for GNOME"

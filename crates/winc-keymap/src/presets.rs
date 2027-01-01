@@ -238,6 +238,7 @@ pub(super) const COMMON: &[PresetRow] = &[
         &["alt+enter"],
     ),
     row(ClearTerminal, Terminal, &["cmd+k"], &["ctrl+shift+k"]),
+    row(TerminalRecentDirs, Terminal, &["cmd+g"], &[]),
     row(
         TerminalPaste,
         Terminal,
@@ -298,7 +299,7 @@ pub(super) const COMMON: &[PresetRow] = &[
     // 日志视图中刷新提交日志、分支、工作树与未提交的更改（焦点在日志视图外时不生效）。
     row(GitRefreshLog, Editor, &["cmd+r"], &["f5"]),
     // 两套方案在 macOS 上都用 ⌃⌘F，与菜单栏「窗口」菜单中的「进入全屏幕」相同。Windows、Linux
-    // 上只有 Sublime Text 方案用 F11，IDEA 方案的 F11 是书签（见 `ToggleBookmark`）。
+    // 上只有 VS Code 方案用 F11，IDEA 方案的 F11 是书签（见 `ToggleBookmark`）。
     row(ToggleFullScreen, Global, &["ctrl+cmd+f"], &[]),
 ];
 
@@ -347,6 +348,7 @@ pub(super) const IDEA: &[PresetRow] = &[
         &["enter", "f4"],
     ),
     row(FindInFolder, Tree, &["shift+cmd+f"], &["ctrl+shift+f"]),
+    row(Cut, Tree, &["cmd+x"], &["ctrl+x"]),
     row(Copy, Tree, &["cmd+c"], &["ctrl+c"]),
     row(ChangesShowDiff, Changes, &["cmd+d"], &["ctrl+d"]),
     row(ChangesOpenSource, Changes, &["f4", "cmd+down"], &["f4"]),
@@ -422,7 +424,7 @@ pub(super) const IDEA: &[PresetRow] = &[
         &["shift+alt+down"],
         &["shift+alt+down"],
     ),
-    row(CopyLinesDown, Editor, &["cmd+d"], &["ctrl+d"]),
+    row(DuplicateLineOrSelection, Editor, &["cmd+d"], &["ctrl+d"]),
     row(JoinLines, Editor, &["ctrl+shift+j"], &["ctrl+shift+j"]),
     row(ExpandSelection, Editor, &["alt+up"], &["ctrl+w"]),
     row(ShrinkSelection, Editor, &["alt+down"], &["ctrl+shift+w"]),
@@ -562,6 +564,7 @@ pub(super) const IDEA: &[PresetRow] = &[
     ),
     row(ShowFiles, Global, &["cmd+1"], &["alt+1"]),
     row(ShowOutline, Global, &["cmd+7"], &["alt+7"]),
+    row(ShowOpenEditors, Global, &["cmd+8"], &["alt+8"]),
     row(GitFocusChanges, Global, &["cmd+0"], &["alt+0"]),
     row(ShowCommit, Global, &["cmd+k"], &["ctrl+k"]),
     row(GitShowLog, Global, &["cmd+9"], &["alt+9"]),
@@ -650,7 +653,7 @@ pub(super) const IDEA_LINUX: &[PresetRow] = &[
     row(ResetZoom, Everywhere, &[], &["ctrl+shift+alt+0"]),
 ];
 
-/// Sublime Text 方案未单独定义的命令所沿用的补充键位（终端、Git、LSP、调试、分栏等）。
+/// Sublime Text 未单独定义的命令沿用的补充键位表。
 pub(super) const SUBLIME_FALLBACK: &[PresetRow] = &[
     // ⌘K 是组合键的前缀，插入链接使用 ⌥⌘K。
     row(MarkdownLink, Markdown, &["alt+cmd+k"], &["ctrl+alt+k"]),
@@ -687,6 +690,7 @@ pub(super) const SUBLIME_FALLBACK: &[PresetRow] = &[
     row(Undo, Editor, &["cmd+z"], &["ctrl+z"]),
     row(Redo, Editor, &["shift+cmd+z"], &["ctrl+y", "ctrl+shift+z"]),
     row(Cut, Editor, &["cmd+x"], &["ctrl+x"]),
+    row(Cut, Tree, &["cmd+x"], &["ctrl+x"]),
     row(Copy, Editor, &["cmd+c"], &["ctrl+c", "ctrl+insert"]),
     row(Copy, Tree, &["cmd+c"], &["ctrl+c"]),
     row(SelectAll, Editor, &["cmd+a"], &["ctrl+a"]),
@@ -792,6 +796,8 @@ pub(super) const SUBLIME_FALLBACK: &[PresetRow] = &[
         &["shift+alt+i"],
     ),
     row(CursorUndo, Editor, &["cmd+u"], &["ctrl+u"]),
+    row(ScrollLineUp, Editor, &[], &["ctrl+up"]),
+    row(ScrollLineDown, Editor, &[], &["ctrl+down"]),
     row(
         ColumnSelectUp,
         Editor,
@@ -964,6 +970,7 @@ pub(super) const SUBLIME_FALLBACK: &[PresetRow] = &[
     row(ToggleSidebar, Global, &["cmd+b"], &["ctrl+b"]),
     row(FocusSidebar, Global, &["cmd+0"], &["ctrl+0"]),
     row(ShowFiles, Global, &["shift+cmd+e"], &["ctrl+shift+e"]),
+    row(ShowOpenEditors, Global, &["cmd+k e"], &["ctrl+k e"]),
     row(ShowCommit, Global, &["ctrl+shift+g"], &["ctrl+shift+g"]),
     // 本方案没有这个命令；F2 是重命名，编辑提交说明与之相当。
     row(GitRewordCommit, Editor, &["f2"], &["f2"]),
@@ -1065,7 +1072,7 @@ pub(super) const SUBLIME_FALLBACK: &[PresetRow] = &[
     row(InsertLineBreak, Editor, &["ctrl+o"], &[]),
 ];
 
-/// `SUBLIME_FALLBACK` 在 Linux 上与 Windows 不同的键。
+/// Sublime Text 补充键位表在 Linux 上与 Windows 不同的键。
 pub(super) const SUBLIME_FALLBACK_LINUX: &[PresetRow] = &[
     row(CopyLinesUp, Editor, &[], &["ctrl+shift+alt+up"]),
     row(CopyLinesDown, Editor, &[], &["ctrl+shift+alt+down"]),
