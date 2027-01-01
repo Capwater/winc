@@ -60,7 +60,7 @@ pub use paths::{
     canonical_path, display_name, display_path, file_language, file_name, given_path, rebase,
     respell, same_folder,
 };
-pub use tools::{ai, format, host, http, latex, remote_env, shell, wsl};
+pub use tools::{format, host, http, latex, remote_env, shell, wsl};
 pub use winc_search::{
     DEFAULT_EXCLUDE, Filter as PathFilter, Rules, read_lines, rules_for, set_exclude,
 };
