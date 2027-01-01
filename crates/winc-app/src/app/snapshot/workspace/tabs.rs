@@ -246,7 +246,7 @@ fn tab_number_hints_follow_bound_modifier_delay_and_cancel_on_other_keys() {
 
     let t0 = Instant::now();
     app.pointer.modifiers = ModifiersState::ALT;
-    app.update_tab_number_hints_with(&win_vscode, t0);
+    app.update_tab_number_hints_with(&win_sublime, t0);
     assert_eq!(app.tab_number_hint(0), None);
     let due = app.tab_number_hints_tick(t0).unwrap();
     assert_eq!(app.tab_number_hint(0), None);
@@ -271,7 +271,7 @@ fn tab_number_hints_follow_bound_modifier_delay_and_cancel_on_other_keys() {
 
     // 延迟期间按下非修饰键会取消本次显示。
     let t1 = due + Duration::from_millis(20);
-    app.update_tab_number_hints_with(&win_vscode, t1);
+    app.update_tab_number_hints_with(&win_sublime, t1);
     app.tab_number_hints_key(
         &Key::Character("r".into()),
         PhysicalKey::Code(KeyCode::KeyR),
@@ -284,12 +284,12 @@ fn tab_number_hints_follow_bound_modifier_delay_and_cancel_on_other_keys() {
 
     // 显示后松开修饰键立即清除。
     let t2 = t1 + Duration::from_millis(250);
-    app.update_tab_number_hints_with(&win_vscode, t2);
+    app.update_tab_number_hints_with(&win_sublime, t2);
     let due2 = app.tab_number_hints_tick(t2).unwrap();
     app.tab_number_hints_tick(due2);
     assert_eq!(app.tab_number_hint(0), Some('1'));
     app.pointer.modifiers = ModifiersState::empty();
-    app.update_tab_number_hints_with(&win_vscode, due2);
+    app.update_tab_number_hints_with(&win_sublime, due2);
     assert_eq!(app.tab_number_hint(0), None);
 
     let _ = std::fs::remove_dir_all(&dir);

@@ -411,7 +411,7 @@ impl App {
         self.finish_name_input();
 
         self.settings.open = true;
-        self.settings.custom_commit_prompt = !matches!(self.read_commit_prompt(), Ok(None));
+        self.settings.custom_commit_prompt = false;
         self.settings.motion = if self.is_settings_window() {
             None
         } else {

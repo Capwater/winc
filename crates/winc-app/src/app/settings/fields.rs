@@ -1,7 +1,6 @@
 //! 设置项的输入框：编辑文本与数值草稿、提交与放弃。字体的检查和选择见 `fonts`。
 
 use super::*;
-use crate::credentials::AppSecret;
 
 impl App {
     /// 开始编辑文本或数值设置，输入框中是当前的设置并全选，直接键入即替换。

@@ -192,11 +192,7 @@ impl App {
         let room = (commit_menu.x - PUSH_GAP - footer.x).max(0.0);
         let normal = labels.button + 2.0 * BUTTON_PAD;
         let push_w = labels.push + 2.0 * BUTTON_PAD;
-        let generate_w = if self.commit_generation_on() {
-            BUTTON_MENU_W + PUSH_GAP
-        } else {
-            0.0
-        };
+        let generate_w = 0.0;
         let plugins = self.visible_plugin_buttons(ButtonLocation::GitCommit);
         let plugins_w: f32 = plugins
             .iter()

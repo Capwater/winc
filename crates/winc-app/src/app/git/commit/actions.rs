@@ -983,7 +983,7 @@ impl App {
                 Outcome::Staged(result, root) => self.staging_finished(result, &root),
                 Outcome::OtherStaged(result) => self.other_staging_finished(result),
                 Outcome::TodoChecked(count, root) => self.todo_checked(count, &root),
-                Outcome::Generated(id, result) => self.generated(id, result),
+                Outcome::Generated(..) => {}
                 Outcome::Reformatted(count, failed, tasks, root) => {
                     self.reformatted(count, failed, &tasks, &root);
                 }
